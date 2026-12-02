@@ -31,3 +31,8 @@ Desktop.ini
 *.pem
 id_rsa
 .env
+
+# 例外：发布用的便携版 exe 放在 ui-ios/release/，
+# 目的是给国内网络留一条可直链下载的路（Release 附件走 GitHub CDN，经常极慢）
+!ui-ios/release/
+!ui-ios/release/*.exe
