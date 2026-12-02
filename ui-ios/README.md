@@ -39,12 +39,24 @@ pyinstaller --noconfirm --clean --onefile --windowed \
 连接过程是**真实的本地状态机**：三段推进（检测网络 → 获取地址 → 提交认证）、
 失败按原因分账、12/20/30 秒退避重试、连续失败转暂停、欠费/锁定不重试。
 
-## 接真实认证
+## 接真实认证（v1.2 起已内置）
 
-`index.html` 里的状态机收敛在 `settle()` 与 `applyResult()` 两个函数上。
-接后端时，把 `eportal.py` / `portal.py` 的认证结果按
-`{ok:true}` 或 `{kind:'credential'|'service'|'network'}` 传进 `settle()`，
-UI 层不需要改。
+`auth_server.py` 是随程序启动的本地服务，界面通过它做真实认证：
+
+- `GET /` 提供页面，同时下发一次性 token cookie（只监听 `127.0.0.1`，其他进程调不到接口）
+- `POST /api/login` `{user, password, remember, auto}` → 后台线程执行认证
+- `GET /api/state` → `{phase, stage, message, kind, ip, ssid, purl}`，界面每 250ms 轮询
+- `POST /api/relogin` → 用已保存的凭据重新认证（断线重连走这条）
+- `GET/POST /api/creds` → 读取 / 清除已保存凭据
+
+认证链路：绑无线网卡 IP（绕开 VPN/TUN）→ `generate_204` 探测 → 从跳转地址取 Portal URL →
+`getServices` 取服务名 → `InterFace.do?method=login` 提交 → 按返回分类失败原因。
+
+凭据用 Windows DPAPI（`CryptProtectData`）加密后写入
+`%LOCALAPPDATA%\CampusNetIOS\auth.json`，换机器 / 换用户都解不开；关掉「记住账号」不落盘。
+
+界面侧仍保留纯演示模式：直接双击 `index.html`（`file://`）时 `fetch('/api/ping')` 失败，
+自动退回本地状态机演示，不需要后端也能看完整交互。
 
 ## 设计文档
 

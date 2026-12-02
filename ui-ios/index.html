@@ -701,6 +701,54 @@ input:focus-visible,
 }
 .logpage-empty .sub{font-size:13px;line-height:18px;color:var(--t-3);}
 
+/* 校园网认证浮层 */
+.auth-body{
+  flex:1;min-height:0;overflow-y:auto;
+  padding:16px 16px calc(28px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:14px;
+  scrollbar-width:thin;scrollbar-color:var(--c-sep-strong) transparent;
+}
+.auth-body .card{padding:0;}
+.afield{
+  display:flex;align-items:center;gap:12px;
+  min-height:52px;padding:0 16px;
+  border-bottom:1px solid var(--c-sep);
+}
+.afield:last-child{border-bottom:0;}
+.afield-label{flex:0 0 44px;font-size:15px;line-height:20px;color:var(--t-1);}
+.ainput{
+  flex:1;min-width:0;height:44px;border:0;background:transparent;
+  color:var(--t-1);font-size:16px;line-height:22px;outline:none;
+  font-variant-numeric:tabular-nums;
+}
+.ainput::placeholder{color:var(--t-4);}
+.ainput.mono{font-family:var(--font-mono);letter-spacing:.2px;}
+/* 用文本安全掩码代替 type=password：避免 Edge 弹「保存密码」气泡，观感更像原生程序 */
+.pw-mask{-webkit-text-security:disc;}
+.aeye{
+  flex:0 0 auto;width:40px;height:40px;margin-right:-8px;
+  border:0;border-radius:var(--r-sm);background:transparent;
+  color:var(--t-3);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:color var(--d-xs) var(--ease-press),background-color var(--d-xs) var(--ease-press);
+}
+.aeye[aria-pressed="true"]{color:var(--a-text);background:var(--a-soft);}
+.aeye:focus-visible{box-shadow:0 0 0 3px var(--a-soft),0 0 0 1px var(--a-text);}
+.auth-note{font-size:12px;line-height:18px;color:var(--t-3);padding:0 4px;margin-top:-4px;}
+.aresult{
+  min-height:20px;font-size:13px;line-height:20px;color:var(--t-2);
+  padding:0 4px;white-space:pre-wrap;
+}
+.aresult[data-tone="error"]{color:var(--s-danger-ink);}
+.aresult[data-tone="ok"]{color:var(--t-1);}
+.auth-submit{margin-top:2px;width:100%;}
+.afoot-link{
+  align-self:center;border:0;background:transparent;padding:8px 10px;
+  font-size:13px;line-height:18px;color:var(--t-3);cursor:pointer;
+  border-radius:var(--r-sm);
+}
+.afoot-link:focus-visible{box-shadow:0 0 0 3px var(--a-soft),0 0 0 1px var(--a-text);}
+
 /* 完整日志浮层 */
 .overlay{
   position:fixed;inset:0;z-index:60;
@@ -1153,7 +1201,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
       </span>
       <span class="brand-text">
         <span class="brand-name">懒得连校园网</span>
-        <span class="brand-ver">v1.1 · MIT</span>
+        <span class="brand-ver">v1.2 · MIT</span>
       </span>
     </div>
     <nav class="nav" id="sideNav">
@@ -1167,7 +1215,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
         <svg class="ic ic-20" aria-hidden="true"><use href="#i-gear"/></svg><span>设置</span>
       </button>
     </nav>
-    <div class="sidebar-foot">v1.1 · MIT</div>
+    <div class="sidebar-foot">v1.2 · MIT</div>
   </aside>
 
   <!-- 主区 -->
@@ -1329,21 +1377,26 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
             <section class="group">
               <h2 class="gt">账号</h2>
               <div class="card">
+                <button class="row row-act" id="rowAuth" type="button">
+                  <span class="rl rl-strong">校园网认证</span>
+                  <span class="rv" id="meAuthState">去认证</span>
+                  <svg class="ic ic-14 chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                </button>
                 <div class="row">
                   <span class="rl">学号</span>
-                  <span class="rv mono" style="font-size:17px;">2023123456</span>
+                  <span class="rv mono" id="meUser" style="font-size:17px;">未填写</span>
                 </div>
                 <div class="row">
                   <span class="rl">密码</span>
                   <span class="rv">
-                    <span class="mono">••••••••</span>
-                    <span class="chip">
+                    <span class="mono" id="mePwd">未保存</span>
+                    <span class="chip" id="mePwdChip" hidden>
                       <svg class="ic ic-14" aria-hidden="true"><use href="#i-lock"/></svg>已加密
                     </span>
                   </span>
                 </div>
               </div>
-              <p class="foot-note">密码经 Windows DPAPI 加密后仅存于本机</p>
+              <p class="foot-note" id="meCredNote">账号与密码经 Windows DPAPI 加密后仅存于本机</p>
             </section>
 
             <section class="group">
@@ -1445,11 +1498,11 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
                 </div>
                 <div class="row">
                   <span class="rl">版本</span>
-                  <span class="rv">v1.1</span>
+                  <span class="rv">v1.2</span>
                 </div>
                 <div class="row">
                   <span class="rl">发布</span>
-                  <span class="rv">2026-11-27 17:12</span>
+                  <span class="rv">2026-12-02 22:03</span>
                 </div>
                 <button class="row row-act" id="rowGithub" type="button">
                   <span class="rl">GitHub</span>
@@ -1578,6 +1631,65 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     <div class="logview-inner" id="logInner"></div>
   </div>
   <button class="jump-pill" id="jumpPill" type="button">回到最新</button>
+</div>
+
+<!-- 校园网认证浮层 -->
+<div class="overlay" id="authPage" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
+  <div class="overlay-head">
+    <h2 class="overlay-title" id="authTitle">校园网认证</h2>
+    <div class="overlay-actions">
+      <button class="text-btn" id="authClose" type="button">关闭</button>
+    </div>
+  </div>
+  <div class="auth-body">
+    <div class="card">
+      <label class="afield">
+        <span class="afield-label">账号</span>
+        <input class="ainput mono" id="authUser" type="text" inputmode="numeric"
+               autocomplete="off" spellcheck="false" aria-label="校园网账号"
+               placeholder="学号 / 手机号">
+      </label>
+      <div class="afield">
+        <span class="afield-label">密码</span>
+        <input class="ainput mono pw-mask" id="authPwd" type="text"
+               autocomplete="off" spellcheck="false" autocapitalize="off"
+               aria-label="校园网密码" placeholder="校园网密码">
+        <button class="aeye" id="authEye" type="button" aria-label="显示密码" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/>
+            <circle cx="12" cy="12" r="2.5"/>
+            <path id="eyeSlash" d="M4 20L20 4" style="opacity:0"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <span class="rl" id="remLabel">记住账号</span>
+        <button class="switch" id="swRemember" role="switch" aria-checked="true"
+                aria-labelledby="remLabel" type="button" style="margin-left:auto">
+          <span class="switch-thumb"></span>
+        </button>
+      </div>
+      <div class="row">
+        <span class="rl" id="autoLoginLabel">启动时自动认证</span>
+        <button class="switch" id="swAutoLogin" role="switch" aria-checked="false"
+                aria-labelledby="autoLoginLabel" type="button" style="margin-left:auto">
+          <span class="switch-thumb"></span>
+        </button>
+      </div>
+    </div>
+
+    <p class="auth-note" id="credNote">账号与密码用 Windows DPAPI 加密后存在本机，只有当前 Windows 用户能解开；程序不会把密码写到日志或回传给界面。</p>
+
+    <button class="btn btn-primary auth-submit" id="authSubmit" type="button">
+      <span id="authSubmitLabel">认证</span>
+    </button>
+    <p class="aresult" id="authResult" role="status" aria-live="polite"></p>
+    <button class="afoot-link" id="authForget" type="button" hidden>清除本机保存的账号密码</button>
+  </div>
 </div>
 
 <div class="sr-only" id="live" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -2188,6 +2300,16 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     setSub(s1, prev !== 'CONNECTING');
     card.dataset.glow = '1';
 
+    /* 有后端时：真实认证，阶段由服务端推送，本地不再编时间轴 */
+    if (realMode) {
+      if (!S.authSubmitted) {
+        apiSend('/api/relogin', { remember: true }).catch(function () {});
+      }
+      startRealPoll();
+      T.gate = setTimeout(function () { S.btnGate = true; }, 400);
+      return;
+    }
+
     /* S2 取址：副行换文案 + glow ×0.8（80ms 单跳，非循环） */
     T.phase.push(setTimeout(function () {
       setSub('已获取地址 ' + S.ip, true);
@@ -2240,6 +2362,8 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     var wasFailed = S.phase === 'FAILED';
     setPhase('FAILED');
     if (wasFailed) subEl.textContent = subTextFor('FAILED');
+    /* 真实认证：副行直接给出服务端返回的原因，不套模板文案 */
+    if (realMode && S.realMsg) subEl.textContent = S.realMsg;
     startCountdown(n);
   }
 
@@ -2248,12 +2372,13 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     clearTimers();
     S.retryCount = 0;
     S.netFailCount = 0;
-    S.ip = '10.10.23.87';
+    S.authSubmitted = false;
+    if (!realMode || !S.ip) S.ip = '10.10.23.87';
     dgIp.textContent = S.ip;
 
     if (!S.everConnected) {
       S.everConnected = true;
-      S.sessionSec = SESSION_START;
+      S.sessionSec = realMode ? 0 : SESSION_START;
       dgSession.textContent = fmtHMS(S.sessionSec);
     } else {
       S.sessionSec = 0;
@@ -2266,9 +2391,14 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     startHeartbeat();
 
     var t = nowTime();
-    S.logs.unshift({ t: t, m: '认证成功 · 耗时 ' + elapsed + 's' });
-    S.logs.unshift({ t: t, m: '已获取 IP ' + S.ip });
-    S.logs.unshift({ t: t, m: '检测到 SSID ' + SCHOOLS[S.schoolIdx].code + '-Student' });
+    if (realMode) {
+      S.logs.unshift({ t: t, m: S.realMsg || '认证成功' });
+      S.logs.unshift({ t: t, m: '已获取 IP ' + S.ip });
+    } else {
+      S.logs.unshift({ t: t, m: '认证成功 · 耗时 ' + elapsed + 's' });
+      S.logs.unshift({ t: t, m: '已获取 IP ' + S.ip });
+      S.logs.unshift({ t: t, m: '检测到 SSID ' + SCHOOLS[S.schoolIdx].code + '-Student' });
+    }
     if (S.logs.length > MAX_LOGS) S.logs.length = MAX_LOGS;
     renderHomeLog(3);
     if (!logPageEl.hidden) { renderLogView(); scheduleAutoScroll(); }
@@ -2365,6 +2495,8 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
 
   function cancelConnect() {
     clearTimers();
+    stopRealPoll();
+    S.authSubmitted = false;
     log('已取消认证');
     setPhase('IDLE');
   }
@@ -2392,8 +2524,10 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     T.cool = setTimeout(function () { S.cooldown = false; }, 600);
 
     if (action === 'IDLE') {
+      if (realMode && !realSaved) { openAuth(); return; }
       S.retryCount = 0;
       S.netFailCount = 0;
+      S.authSubmitted = false;
       enterConnecting(false);
     } else if (action === 'CONNECTING') {
       cancelConnect();
@@ -3181,6 +3315,268 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
   });
 
   /* ==========================================================
+     校园网认证（后端接口）
+     ========================================================== */
+  var API = { on: false };
+  var realMode = false;
+  var realAuto = false;
+  var realSaved = false;
+  var realPoll = null;
+  var authBusy = false;
+  var authFocus = null;
+
+  var authPageEl = $('authPage');
+  var authUserEl = $('authUser');
+  var authPwdEl = $('authPwd');
+  var authEyeEl = $('authEye');
+  var eyeSlashEl = $('eyeSlash');
+  var swRememberEl = $('swRemember');
+  var swAutoEl = $('swAutoLogin');
+  var authSubmitEl = $('authSubmit');
+  var authSubmitLabelEl = $('authSubmitLabel');
+  var authResultEl = $('authResult');
+  var authForgetEl = $('authForget');
+
+  function apiGet(path) {
+    return fetch(path, { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.json(); });
+  }
+
+  function apiSend(path, body, method) {
+    return fetch(path, {
+      method: method || 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) { return r.json(); });
+  }
+
+  function swOn(node) { return node.getAttribute('aria-checked') === 'true'; }
+  function setSw(node, on) { node.setAttribute('aria-checked', on ? 'true' : 'false'); }
+
+  function setAuthResult(text, tone) {
+    authResultEl.textContent = text || '';
+    if (tone) authResultEl.setAttribute('data-tone', tone);
+    else authResultEl.removeAttribute('data-tone');
+  }
+
+  function refreshCreds() {
+    if (!API.on) return;
+    apiGet('/api/creds').then(function (d) {
+      if (!d) return;
+      realSaved = !!d.saved;
+      realAuto = !!d.auto;
+      $('meUser').textContent = realSaved ? d.user : '未填写';
+      $('mePwd').textContent = realSaved ? '••••••••' : '未保存';
+      $('mePwdChip').hidden = !realSaved;
+      $('meAuthState').textContent = realSaved ? (realAuto ? '自动认证' : '已保存') : '去认证';
+      authForgetEl.hidden = !realSaved;
+      if (realSaved && !authUserEl.value) authUserEl.value = d.user || '';
+      if (realSaved) { setSw(swRememberEl, true); setSw(swAutoEl, !!d.auto); }
+    }).catch(function () {});
+  }
+
+  function openAuth() {
+    if (!authPageEl.hidden) return;
+    authFocus = document.activeElement;
+    authPageEl.hidden = false;
+    appEl.setAttribute('inert', '');
+    setAuthResult('', '');
+    if (!reduced) {
+      authPageEl.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: 220, easing: E.enter });
+    }
+    refreshCreds();
+    setTimeout(function () {
+      var target = (authUserEl.value || '').trim() ? authPwdEl : authUserEl;
+      target.focus({ preventScroll: true });
+    }, 60);
+  }
+
+  function closeAuthPage() {
+    if (authPageEl.hidden) return;
+    authPageEl.hidden = true;
+    appEl.removeAttribute('inert');
+    authPwdEl.value = '';
+    authPwdEl.classList.add('pw-mask');
+    authEyeEl.setAttribute('aria-pressed', 'false');
+    authEyeEl.setAttribute('aria-label', '显示密码');
+    eyeSlashEl.style.opacity = '0';
+    restoreFocus(authFocus);
+  }
+
+  function mapKind(k) {
+    if (k === 'network') return 'network';
+    if (k === 'locked') return 'account_locked';
+    if (k === 'arrears') return 'account_arrears';
+    if (k === 'service') return 'portal_service';
+    return 'credential';
+  }
+
+  function stopRealPoll() {
+    if (realPoll) { clearInterval(realPoll); realPoll = null; }
+  }
+
+  function startRealPoll() {
+    stopRealPoll();
+    realPoll = setInterval(function () {
+      apiGet('/api/state').then(function (d) {
+        if (!d) return;
+        if (d.ip && d.ip !== S.ip) {
+          S.ip = d.ip;
+          dgIp.textContent = d.ip;
+          pulse(dgIp);
+        }
+        if (d.stage === 'portal') {
+          setSub('已获取地址 ' + (d.ip || S.ip), true);
+          card.dataset.glow = '2';
+        } else if (d.stage === 'submit') {
+          setSub('正在提交认证', true);
+          card.dataset.glow = '3';
+        }
+        if (d.phase === 'connected') {
+          stopRealPoll();
+          S.realMsg = d.message || '';
+          settle({ ok: true });
+        } else if (d.phase === 'failed') {
+          stopRealPoll();
+          S.realMsg = d.message || '';
+          settle({ kind: mapKind(d.kind) });
+        }
+      }).catch(function () {
+        stopRealPoll();
+        settle({ kind: 'portal_service' });
+      });
+    }, 250);
+  }
+
+  function submitAuth() {
+    if (authBusy) return;
+    var u = (authUserEl.value || '').trim();
+    var p = authPwdEl.value || '';
+    if (!u || !p) { setAuthResult('请填写账号和密码', 'error'); return; }
+    if (!API.on) {
+      setAuthResult('本地认证服务未启动。请用「懒得连校园网.exe」启动，直接双击网页只能跑演示。', 'error');
+      return;
+    }
+    authBusy = true;
+    authSubmitEl.disabled = true;
+    authSubmitLabelEl.textContent = '认证中…';
+    setAuthResult('正在向认证服务器提交…', '');
+    apiSend('/api/login', {
+      user: u,
+      password: p,
+      remember: swOn(swRememberEl),
+      auto: swOn(swAutoEl)
+    }).then(function (d) {
+      if (d && d.ok) {
+        S.authSubmitted = true;
+        closeAuthPage();
+        refreshCreds();
+        if (S.phase === 'PAUSED') resume();
+        else if (S.phase === 'CONNECTED') manualReconnect();
+        else enterConnecting(false);
+        return;
+      }
+      var msg = '认证未开始';
+      if (d && d.error === 'busy') msg = '正在认证中，请等这次结果';
+      else if (d && d.error === 'empty') msg = '账号或密码不能为空';
+      setAuthResult(msg, 'error');
+    }).catch(function () {
+      setAuthResult('本地认证服务无响应', 'error');
+    }).then(function () {
+      authBusy = false;
+      authSubmitEl.disabled = false;
+      authSubmitLabelEl.textContent = '认证';
+    });
+  }
+
+  authEyeEl.addEventListener('click', function () {
+    var shown = authEyeEl.getAttribute('aria-pressed') === 'true';
+    authEyeEl.setAttribute('aria-pressed', shown ? 'false' : 'true');
+    authEyeEl.setAttribute('aria-label', shown ? '显示密码' : '隐藏密码');
+    authPwdEl.classList.toggle('pw-mask', shown);
+    eyeSlashEl.style.opacity = shown ? '0' : '1';
+  });
+
+  [swRememberEl, swAutoEl].forEach(function (n) {
+    n.addEventListener('click', function () { setSw(n, !swOn(n)); });
+  });
+
+  authSubmitEl.addEventListener('click', submitAuth);
+  authPwdEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitAuth(); }
+  });
+  $('authClose').addEventListener('click', closeAuthPage);
+  $('rowAuth').addEventListener('click', openAuth);
+
+  authForgetEl.addEventListener('click', function () {
+    apiSend('/api/creds', { remember: false }).then(function () {
+      authUserEl.value = '';
+      authPwdEl.value = '';
+      setSw(swRememberEl, false);
+      setSw(swAutoEl, false);
+      setAuthResult('已清除本机保存的账号密码', '');
+      refreshCreds();
+    }).catch(function () {});
+  });
+
+  authPageEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeAuthPage(); return; }
+    if (e.key !== 'Tab') return;
+    var items = all('button, input, [tabindex]:not([tabindex="-1"])', authPageEl)
+      .filter(function (n) { return n.offsetParent !== null; });
+    if (!items.length) return;
+    var first = items[0];
+    var last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  /* 启动：探测后端，有保存的凭据就按设置决定是否自动认证 */
+  function probeBackend() {
+    return fetch('/api/ping', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        API.on = !!(d && d.ok);
+        realMode = API.on;
+        return refreshCreds();
+      })
+      .catch(function () { API.on = false; realMode = false; });
+  }
+
+  function startupConnect() {
+    if (!realMode) {
+      S.retryCount = 0;
+      S.netFailCount = 0;
+      enterConnecting(false, false);
+      return;
+    }
+    /* 真实模式：先把演示态的数字清掉，避免没连上却显示上一轮的 IP 和时长 */
+    S.ip = '';
+    S.sessionSec = 0;
+    S.reconnectCount = 0;
+    S.everConnected = false;
+    S.logs = [];
+    dgIp.textContent = '—';
+    dgSession.textContent = '00:00:00';
+    dgRetry.textContent = '0';
+    ringTime.textContent = '00:00:00';
+    renderHomeLog(0);
+    renderLogView();
+
+    if (!(realSaved && realAuto)) {
+      setSub(realSaved ? '已保存账号，点击「连接」一键认证' : '点击「连接」填写账号密码', true);
+      log('已就绪，等待认证');
+      return;
+    }
+    S.retryCount = 0;
+    S.netFailCount = 0;
+    S.authSubmitted = false;
+    enterConnecting(false, false);
+  }
+
+  /* ==========================================================
      键盘
      ========================================================== */
   document.addEventListener('keydown', function (e) {
@@ -3191,6 +3587,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
       if (e.key === ',') { e.preventDefault(); go('settings'); return; }
     }
     if (e.key === 'Escape') {
+      if (!authPageEl.hidden) { e.preventDefault(); closeAuthPage(); return; }
       if (sheetOpen) { e.preventDefault(); closeSheet(); return; }
       if (!logPageEl.hidden) { e.preventDefault(); closeLogPage(); return; }
     }
@@ -3272,11 +3669,9 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
       cards.slice(1).forEach(function (c, i) { enterAnim(c, i * 40, 12); });
     }, 190);
 
-    /* 260：IDLE → CONNECTING */
+    /* 260：IDLE → CONNECTING（有后端时按「自动认证」开关决定） */
     setTimeout(function () {
-      S.retryCount = 0;
-      S.netFailCount = 0;
-      enterConnecting(false, false);
+      startupConnect();
     }, 260);
   }
 
@@ -3333,7 +3728,11 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     });
     requestAnimationFrame(frameWatch);
 
-    requestAnimationFrame(function () { requestAnimationFrame(boot); });
+    probeBackend().then(function () {
+      requestAnimationFrame(function () { requestAnimationFrame(boot); });
+    }).catch(function () {
+      requestAnimationFrame(function () { requestAnimationFrame(boot); });
+    });
   }
 
   init();

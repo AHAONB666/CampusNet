@@ -350,7 +350,6 @@ def main():
 
     url = to_file_url(html)
     browser = find_chromium()
-
     if not browser:
         # 没有 Chromium 内核就交给默认浏览器，功能仍然可用，只是多了浏览器外壳
         try:
@@ -375,6 +374,14 @@ def main():
     clear_stale_lock(pdir)
 
     size, pos = window_geometry()
+
+    # 起本地服务：界面通过 127.0.0.1 的接口做真实认证。
+    # 起不来就退回 file://，界面自检失败后自动进演示模式，不会白屏。
+    try:
+        import auth_server
+        url = auth_server.serve(html)
+    except Exception:
+        pass
 
     args = [
         browser,
