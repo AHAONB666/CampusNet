@@ -48,6 +48,12 @@ STATE = {
     'user': '',
 }
 
+# 认证成功后服务器给的会话信息，用于心跳保活
+SESSION = {'userIndex': '', 'interval': 0, 'purl': '', 'ip': '', 'beat': 0.0}
+
+# 由界面下发的运行参数
+SETTINGS = {'check_interval': 20, 'auto_reconnect': True}
+
 
 # ============================================================
 # DPAPI：账号密码加密落盘
@@ -458,6 +464,16 @@ def eportal_login(user, pwd, ip, purl):
     result = (info.get('result') or '').lower()
     msg = (info.get('message') or '').strip()
     if result == 'success':
+        try:
+            SESSION.update({
+                'userIndex': info.get('userIndex') or '',
+                'interval': int(info.get('keepaliveInterval') or 0),
+                'purl': purl,
+                'ip': ip,
+                'beat': time.time(),
+            })
+        except Exception:
+            pass
         return True, msg or '认证成功', ''
     if any(k in msg for k in ('已在线', '已经在线', '已登录')):
         return True, msg, ''
@@ -533,28 +549,59 @@ def _auth_worker(user, pwd, remember, auto):
              message='认证过程出错：%s' % e)
     finally:
         if snapshot().get('phase') == 'connected':
-            _start_watchdog()
+            _ensure_monitor()
 
 
-_watch_stop = threading.Event()
+_monitor_lock = threading.Lock()
+_monitor_started = False
 
 
-def _start_watchdog():
-    _watch_stop.clear()
+def _keepalive():
+    """按服务器返回的间隔发心跳；没有会话信息就什么都不做"""
+    s = SESSION
+    if not s['userIndex'] or s['interval'] <= 0 or not s['purl']:
+        return
+    if time.time() - s['beat'] < max(30, s['interval']):
+        return
+    try:
+        body = urllib.parse.urlencode({'userIndex': s['userIndex']}).encode()
+        request(_api(s['purl'], 'keepalive'), method='POST', data=body,
+                bind_ip=s['ip'] or None, timeout=8,
+                headers={'Referer': s['purl'],
+                         'Content-Type': 'application/x-www-form-urlencoded'})
+        s['beat'] = time.time()
+    except Exception:
+        pass
 
-    def loop():
-        while not _watch_stop.is_set():
-            if _watch_stop.wait(25):
-                return
+
+def _monitor():
+    """常驻巡检：一边发心跳，一边探测是否掉线。
+
+    只跑一个线程（不是每次认证都新建），所以重连多少次都不会堆线程。
+    """
+    while True:
+        try:
+            ci = max(10, int(SETTINGS.get('check_interval') or 20))
+            time.sleep(ci)
             if snapshot().get('phase') != 'connected':
-                return
-            if not internet_ok(bind_ip=snapshot().get('ip') or None, timeout=4):
-                _set(phase='idle', stage='', kind='', message='网络已断开',
-                     since=time.time())
-                return
+                continue
+            _keepalive()
+            ip = snapshot().get('ip') or None
+            if not internet_ok(bind_ip=ip, timeout=4):
+                SESSION.update({'userIndex': '', 'interval': 0})
+                _set(phase='idle', stage='', kind='',
+                     message='网络已断开', since=time.time())
+        except Exception:
+            time.sleep(5)
 
-    t = threading.Thread(target=loop, daemon=True)
-    t.start()
+
+def _ensure_monitor():
+    global _monitor_started
+    with _monitor_lock:
+        if _monitor_started:
+            return
+        _monitor_started = True
+    threading.Thread(target=_monitor, daemon=True).start()
 
 
 def start_auth(user, pwd, remember, auto):
@@ -571,7 +618,7 @@ def start_auth(user, pwd, remember, auto):
 
 
 def logout():
-    _watch_stop.set()
+    SESSION.update({'userIndex': '', 'interval': 0})
     _set(phase='idle', stage='', kind='', message='', since=time.time())
 
 
@@ -703,6 +750,17 @@ class Handler(BaseHTTPRequestHandler):
                 clear_creds()
             self._json({'ok': True})
             return
+        if path == '/api/settings':
+            ci = body.get('check_interval')
+            if ci is not None:
+                try:
+                    SETTINGS['check_interval'] = max(10, min(300, int(ci)))
+                except Exception:
+                    pass
+            if 'auto_reconnect' in body:
+                SETTINGS['auto_reconnect'] = bool(body.get('auto_reconnect'))
+            self._json({'ok': True, 'settings': dict(SETTINGS)})
+            return
         self._json({'ok': False, 'error': 'not found'}, 404)
 
 
@@ -714,4 +772,5 @@ def serve(html_path):
     port = httpd.server_address[1]
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
     t.start()
+    _ensure_monitor()
     return 'http://127.0.0.1:%d/' % port

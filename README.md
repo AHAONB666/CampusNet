@@ -13,10 +13,10 @@
 
 [`ui-ios/`](ui-ios/) 下是一版用 iOS 设计语言重做的界面：单文件纯前端 + 一层极薄的桌面启动器（不用 Electron，整包约 6 MB）。手机竖屏窗口、毛玻璃状态卡、可打断的弹性动效，功能与原版一致。
 
-- **下载 exe**：[`CampusNet-v1.2-win64.exe`](https://github.com/AHAONB666/CampusNet/releases/download/v1.2/CampusNet-v1.2-win64.exe)（6.2 MB，绿色免安装）
+- **下载 exe**：[`CampusNet-v1.2.1-win64.exe`](https://github.com/AHAONB666/CampusNet/releases/download/v1.2.1/CampusNet-v1.2.1-win64.exe)（6.2 MB，绿色免安装）
 - **备用直链**（国内网络建议用这个，Release 附件走 GitHub CDN 常常只有十几 KB/s）：
-  [raw.githubusercontent.com](https://raw.githubusercontent.com/AHAONB666/CampusNet/main/ui-ios/release/CampusNet-v1.2-win64.exe)
-  · [cdn.jsdelivr.net](https://cdn.jsdelivr.net/gh/AHAONB666/CampusNet@main/ui-ios/release/CampusNet-v1.2-win64.exe)
+  [raw.githubusercontent.com](https://raw.githubusercontent.com/AHAONB666/CampusNet/main/ui-ios/release/CampusNet-v1.2.1-win64.exe)
+  · [cdn.jsdelivr.net](https://cdn.jsdelivr.net/gh/AHAONB666/CampusNet@main/ui-ios/release/CampusNet-v1.2.1-win64.exe)
 - 直接看：双击 [`ui-ios/index.html`](ui-ios/index.html)
 - 打包成 exe、接入真实认证：见 [`ui-ios/README.md`](ui-ios/README.md)
 - 设计文档：[视觉规范](ui-ios/design/visual-spec.md) · [体验与动效规范](ui-ios/design/motion-spec.md)

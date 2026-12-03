@@ -1201,7 +1201,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
       </span>
       <span class="brand-text">
         <span class="brand-name">懒得连校园网</span>
-        <span class="brand-ver">v1.2 · MIT</span>
+        <span class="brand-ver">v1.2.1 · MIT</span>
       </span>
     </div>
     <nav class="nav" id="sideNav">
@@ -1215,7 +1215,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
         <svg class="ic ic-20" aria-hidden="true"><use href="#i-gear"/></svg><span>设置</span>
       </button>
     </nav>
-    <div class="sidebar-foot">v1.2 · MIT</div>
+    <div class="sidebar-foot">v1.2.1 · MIT</div>
   </aside>
 
   <!-- 主区 -->
@@ -1498,11 +1498,11 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
                 </div>
                 <div class="row">
                   <span class="rl">版本</span>
-                  <span class="rv">v1.2</span>
+                  <span class="rv">v1.2.1</span>
                 </div>
                 <div class="row">
                   <span class="rl">发布</span>
-                  <span class="rv">2026-12-02 22:03</span>
+                  <span class="rv">2026-12-03 11:55</span>
                 </div>
                 <button class="row row-act" id="rowGithub" type="button">
                   <span class="rl">GitHub</span>
@@ -2303,9 +2303,26 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     /* 有后端时：真实认证，阶段由服务端推送，本地不再编时间轴 */
     if (realMode) {
       if (!S.authSubmitted) {
-        apiSend('/api/relogin', { remember: true }).catch(function () {});
+        apiSend('/api/relogin', { remember: true }).then(function (d) {
+          if (d && d.ok) { startRealPoll(); return; }
+          if (d && d.error === 'busy') { startRealPoll(); return; }
+          if (d && d.error === 'nocred') {
+            /* 没有存过密码：不能干等，直接让用户填 */
+            stopRealPoll();
+            log('还没有保存账号密码，需要先认证一次');
+            setPhase('IDLE');
+            openAuth();
+            return;
+          }
+          stopRealPoll();
+          settle({ kind: 'portal_service' });
+        }).catch(function () {
+          stopRealPoll();
+          settle({ kind: 'portal_service' });
+        });
+      } else {
+        startRealPoll();
       }
-      startRealPoll();
       T.gate = setTimeout(function () { S.btnGate = true; }, 400);
       return;
     }
@@ -2389,6 +2406,8 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     setPhase('CONNECTED');
     startSession();
     startHeartbeat();
+    startStateSync();
+    pushSettings();
 
     var t = nowTime();
     if (realMode) {
@@ -2474,6 +2493,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
 
   function disconnect() {
     clearTimers();
+    stopStateSync();
     log('检测到断网');
     if (S.autoReconnect) {
       S.retryCount = 0;
@@ -2496,6 +2516,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
   function cancelConnect() {
     clearTimers();
     stopRealPoll();
+    stopStateSync();
     S.authSubmitted = false;
     log('已取消认证');
     setPhase('IDLE');
@@ -2781,6 +2802,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     S.autoReconnect = on;
     setSwitch(autoReconnectEl, on);
     setSwitch(autoReconnect2El, on);
+    pushSettings();
     if (!on) {
       showToast({
         msg: '已关闭自动重连，断网后不会自动重试',
@@ -2859,6 +2881,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
       S.interval = clamped;
       log('检测间隔已设为 ' + clamped + ' 秒');
       if (S.phase === 'CONNECTED') startHeartbeat();
+      pushSettings();
       showToast({ msg: '已保存', tone: 'success', duration: 2600, key: 'save' });
     }
   }
@@ -3417,9 +3440,45 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     if (realPoll) { clearInterval(realPoll); realPoll = null; }
   }
 
+  /* 连上之后的持续核对：后端掉线会把自己置回 idle，这里据此触发重连 */
+  var syncPoll = null;
+
+  function stopStateSync() {
+    if (syncPoll) { clearInterval(syncPoll); syncPoll = null; }
+  }
+
+  function startStateSync() {
+    if (!realMode) return;
+    stopStateSync();
+    syncPoll = setInterval(function () {
+      apiGet('/api/state').then(function (d) {
+        if (!d) return;
+        if (d.phase === 'idle' && S.phase === 'CONNECTED') {
+          stopStateSync();
+          disconnect();
+        }
+      }).catch(function () {});
+    }, 4000);
+  }
+
+  /* 把检测间隔与自动重连下发给后端巡检 */
+  function pushSettings() {
+    if (!realMode) return;
+    apiSend('/api/settings', {
+      check_interval: S.interval,
+      auto_reconnect: !!S.autoReconnect
+    }).catch(function () {});
+  }
+
   function startRealPoll() {
     stopRealPoll();
+    var deadline = performance.now() + 25000;
     realPoll = setInterval(function () {
+      if (performance.now() > deadline) {
+        stopRealPoll();
+        settle({ kind: 'portal_service' });
+        return;
+      }
       apiGet('/api/state').then(function (d) {
         if (!d) return;
         if (d.ip && d.ip !== S.ip) {
@@ -3540,6 +3599,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
       .then(function (d) {
         API.on = !!(d && d.ok);
         realMode = API.on;
+        pushSettings();
         return refreshCreds();
       })
       .catch(function () { API.on = false; realMode = false; });
